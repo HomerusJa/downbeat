@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Downbeat">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Downbeat</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #000; color: #fff;
+    font: 17px/1.3 -apple-system, system-ui, "Helvetica Neue", sans-serif;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    transition: background-color .12s;
+    -webkit-user-select: none; user-select: none;
+  }
+  :root[data-theme="signal"] { --d-bg:#ff453a; --d-fg:#000; --h1-bg:#ffd60a; --h1-fg:#000; --u-bg:#30d158; --u-fg:#000; --h2-bg:#0a84ff; --h2-fg:#000; }
+  :root[data-theme="ink"]    { --d-bg:#000; --d-fg:#ff9f0a; --h1-bg:#000; --h1-fg:#ffd60a; --u-bg:#000; --u-fg:#30d158; --h2-bg:#000; --h2-fg:#64d2ff; }
+  :root[data-theme="duo"]    { --d-bg:#1d4ed8; --d-fg:#fff; --h1-bg:#1c1c1e; --h1-fg:#fff; --u-bg:#f97316; --u-fg:#000; --h2-bg:#1c1c1e; --h2-fg:#fff; }
+  :root[data-theme="mono"]   { --d-bg:#2c2c2e; --d-fg:#fff; --h1-bg:#48484a; --h1-fg:#fff; --u-bg:#f2f2f7; --u-fg:#000; --h2-bg:#48484a; --h2-fg:#fff; }
+  body.down  { background: var(--d-bg);  color: var(--d-fg); }
+  body.hold1 { background: var(--h1-bg); color: var(--h1-fg); }
+  body.up    { background: var(--u-bg);  color: var(--u-fg); }
+  body.hold2 { background: var(--h2-bg); color: var(--h2-fg); }
+
+  main { height: 100%; max-width: 480px; margin: 0 auto; padding: 24px; display: flex; flex-direction: column; justify-content: center; gap: 18px; }
+  main[hidden] { display: none; }
+
+  label { display: flex; justify-content: space-between; align-items: center; gap: 16px; color: #999; }
+  input {
+    width: 130px; font: inherit; font-size: 22px; text-align: center; color: #fff;
+    background: none; border: 0; border-bottom: 1px solid #444; border-radius: 0; padding: 8px 0; outline: none;
+  }
+  input:focus { border-bottom-color: #fff; }
+  input.bad { border-bottom-color: #f55; }
+  .hint { margin: -10px 0 0; font-size: 14px; color: #666; }
+
+  button { font: inherit; font-size: 20px; font-weight: 600; border: 0; border-radius: 12px; padding: 16px; background: #fff; color: #000; }
+  button:active { opacity: .7; }
+  #stop { background: none; color: inherit; opacity: .6; font-size: 17px; font-weight: 400; }
+  .row { display: flex; gap: 12px; margin: 12px 0 4px; visibility: hidden; }
+  .row.on { visibility: visible; }
+  .row button { flex: 1; }
+  #pause { background: none; color: #fff; box-shadow: inset 0 0 0 1px #555; }
+  body.paused #count { opacity: .4; }
+  #theme { display: flex; align-items: center; justify-content: space-between; width: 100%; background: none; color: #999; font-size: 17px; font-weight: 400; padding: 0; text-transform: capitalize; }
+  #theme .sws { display: flex; gap: 6px; }
+  #theme i { width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; font-style: normal; font-size: 18px; box-shadow: inset 0 0 0 1px #333; }
+
+  #run { justify-content: space-between; text-align: center; padding-top: 32px; }
+  #sets, #reps { font-size: 22px; font-variant-numeric: tabular-nums; }
+  #sets { opacity: .6; }
+  #reps { font-size: 30px; min-height: 1.3em; }
+  #phase { font-size: 34px; font-weight: 600; }
+  #count { font-size: min(44vw, 220px); font-weight: 200; line-height: 1; font-variant-numeric: tabular-nums; }
+  #mid { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+</style>
+</head>
+<body>
+
+<main id="setup">
+  <label>Tempo <input id="tempo" autocapitalize="off" autocorrect="off" spellcheck="false" value="3:1:2:0"></label>
+  <p class="hint">down : hold : up : hold, in seconds</p>
+  <label>Reps <input id="reps-in" type="number" inputmode="numeric" min="1" value="8"></label>
+  <label>Sets <input id="sets-in" type="number" inputmode="numeric" min="1" value="3"></label>
+  <label>Rest (s) <input id="rest-in" type="number" inputmode="numeric" min="0" value="90"></label>
+  <button id="theme"><span id="theme-name"></span><span class="sws"><i style="background:var(--d-bg);color:var(--d-fg)">↓</i><i style="background:var(--h1-bg);color:var(--h1-fg)">·</i><i style="background:var(--u-bg);color:var(--u-fg)">↑</i><i style="background:var(--h2-bg);color:var(--h2-fg)">·</i></span></button>
+  <button id="start">Start</button>
+</main>
+
+<main id="run" hidden>
+  <div id="sets"></div>
+  <div id="mid">
+    <div id="phase"></div>
+    <div id="count"></div>
+  </div>
+  <div>
+    <div id="reps"></div>
+    <div class="row" id="row"><button id="pause">Pause</button><button id="skip">Skip</button></div>
+    <button id="stop">Stop</button>
+  </div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const NAMES = ["Down", "Hold", "Up", "Hold"];
+const CLASSES = ["down", "hold1", "up", "hold2"];
+const FREQS = [440, 330, 660, 550];
+
+// ---- saved settings ----
+try {
+  const s = JSON.parse(localStorage.getItem("tempo-settings"));
+  if (s) { $("tempo").value = s.tempo; $("reps-in").value = s.reps; $("sets-in").value = s.sets; $("rest-in").value = s.rest; }
+} catch (e) {}
+
+// ---- theme ----
+const THEMES = ["signal", "ink", "duo", "mono"];
+let theme = 0;
+try { const t = THEMES.indexOf(localStorage.getItem("tempo-theme")); if (t >= 0) theme = t; } catch (e) {}
+function applyTheme() {
+  document.documentElement.dataset.theme = THEMES[theme];
+  $("theme-name").textContent = "Theme: " + THEMES[theme];
+  try { localStorage.setItem("tempo-theme", THEMES[theme]); } catch (e) {}
+}
+$("theme").addEventListener("click", () => { theme = (theme + 1) % THEMES.length; applyTheme(); });
+applyTheme();
+
+// ---- audio ----
+let ctx;
+function initAudio() {
+  try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+  if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; ctx = new AC(); }
+  if (ctx.state !== "running") ctx.resume();
+}
+function beep(freq, dur = 0.14, vol = 0.35, delay = 0) {
+  if (!ctx) return;
+  const t = ctx.currentTime + delay, o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = "sine"; o.frequency.value = freq;
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(vol, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(ctx.destination);
+  o.start(t); o.stop(t + dur + 0.05);
+}
+
+// ---- wake lock ----
+let wl = null;
+async function lockScreen() { try { wl = await navigator.wakeLock.request("screen"); } catch (e) {} }
+function unlockScreen() { try { wl && wl.release(); } catch (e) {} wl = null; }
+document.addEventListener("visibilitychange", () => { if (running && document.visibilityState === "visible") lockScreen(); });
+
+// ---- workout ----
+const COUNTDOWN = 5; // seconds of countdown (beeps + skip target)
+let segs = [], idx = 0, segStart = 0, running = false, lastShown = null, finished = false, paused = false, pausedAt = 0;
+
+function parseTempo(str) {
+  const p = str.trim().split(/[:\s\-,;]+/).map(Number);
+  return p.length === 4 && p.every(n => isFinite(n) && n >= 0) && p.some(n => n > 0) ? p : null;
+}
+
+function build(tempo, reps, sets, rest) {
+  const out = [{ label: "Ready", dur: 5, cls: "", tick: true, setTxt: `Set 1 / ${sets}`, repTxt: "" }];
+  for (let s = 1; s <= sets; s++) {
+    for (let r = 1; r <= reps; r++) {
+      let first = true;
+      tempo.forEach((d, i) => {
+        if (d <= 0) return;
+        out.push({ label: NAMES[i], dur: d, cls: CLASSES[i], freq: FREQS[i], repStart: first,
+                   setTxt: `Set ${s} / ${sets}`, repTxt: `Rep ${r} / ${reps}` });
+        first = false;
+      });
+    }
+    if (s < sets && rest > 0) {
+      out.push({ label: "Rest", dur: rest, cls: "", tick: true, setTxt: `Next: set ${s + 1} / ${sets}`, repTxt: "" });
+    }
+  }
+  return out;
+}
+
+function enter(seg) {
+  document.body.className = seg.cls;
+  $("phase").textContent = seg.label;
+  $("sets").textContent = seg.setTxt;
+  $("reps").textContent = seg.repTxt;
+  lastShown = null;
+  paused = false;
+  $("pause").textContent = "Pause";
+  $("row").classList.toggle("on", !!seg.tick);
+  if (seg.freq) {
+    beep(seg.freq);
+    if (seg.repStart) beep(seg.freq, 0.14, 0.35, 0.18);
+  }
+}
+
+function loop(now) {
+  if (!running) return;
+  if (paused) { requestAnimationFrame(loop); return; }
+  let seg = segs[idx], advanced = false;
+  while (now - segStart >= seg.dur * 1000) {
+    segStart += seg.dur * 1000;
+    idx++;
+    if (idx >= segs.length) { finish(); return; }
+    seg = segs[idx];
+    advanced = true;
+  }
+  if (advanced) enter(seg);
+  const rem = Math.max(1, Math.ceil(seg.dur - Math.max(0, now - segStart) / 1000));
+  if (rem !== lastShown) {
+    $("count").textContent = rem;
+    if (seg.tick && rem <= COUNTDOWN) beep(600);
+    lastShown = rem;
+  }
+  requestAnimationFrame(loop);
+}
+
+function finish() {
+  running = false; finished = true;
+  document.body.className = "";
+  $("phase").textContent = "Done";
+  $("count").textContent = "\u2713";
+  $("stop").textContent = "Close";
+  $("row").classList.remove("on");
+  paused = false;
+  beep(880); beep(880, 0.14, 0.35, 0.2); beep(1100, 0.3, 0.35, 0.4);
+  unlockScreen();
+}
+
+function start() {
+  const tempo = parseTempo($("tempo").value);
+  const reps = Math.max(1, parseInt($("reps-in").value) || 0);
+  const sets = Math.max(1, parseInt($("sets-in").value) || 0);
+  const rest = Math.max(0, parseInt($("rest-in").value) || 0);
+  $("tempo").classList.toggle("bad", !tempo);
+  if (!tempo) return;
+  try { localStorage.setItem("tempo-settings", JSON.stringify({ tempo: $("tempo").value, reps, sets, rest })); } catch (e) {}
+  initAudio();
+  lockScreen();
+  segs = build(tempo, reps, sets, rest);
+  idx = 0; finished = false; running = true;
+  $("stop").textContent = "Stop";
+  $("setup").hidden = true; $("run").hidden = false;
+  enter(segs[0]);
+  segStart = performance.now();
+  requestAnimationFrame(loop);
+}
+
+function stop() {
+  running = false;
+  unlockScreen();
+  document.body.className = "";
+  $("run").hidden = true; $("setup").hidden = false;
+}
+
+$("start").addEventListener("click", start);
+$("stop").addEventListener("click", stop);
+$("pause").addEventListener("click", () => {
+  if (!running || !segs[idx].tick) return;
+  paused = !paused;
+  document.body.classList.toggle("paused", paused);
+  $("pause").textContent = paused ? "Resume" : "Pause";
+  if (paused) pausedAt = performance.now(); else segStart += performance.now() - pausedAt;
+});
+$("skip").addEventListener("click", () => {
+  if (!running || !segs[idx].tick) return;
+  if (paused) {
+    paused = false;
+    document.body.classList.remove("paused");
+    $("pause").textContent = "Pause";
+    segStart += performance.now() - pausedAt;
+  }
+  const seg = segs[idx], now = performance.now();
+  if (seg.dur - (now - segStart) / 1000 > COUNTDOWN) segStart = now - (seg.dur - COUNTDOWN) * 1000;
+  else { idx++; segStart = now; enter(segs[idx]); }
+});
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+</script>
+</body>
+</html>
