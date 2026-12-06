@@ -54,4 +54,4 @@ How it went:
 6. **Sharing.** I wanted to share it with Android users, so Claude added the manifest, service worker and icons.
 7. **Name.** Claude proposed a few names and I picked Downbeat.
 
-What that means in practice: the ideas, requirements and decisions are mine, the implementation is the AI's. The code has no automated tests and was checked only by using it. This is fine as this is intended first and foremost as a personal application, and the apps scope is managable.
+What that means in practice: the ideas, requirements and decisions are mine, the implementation is the AI's. The code has no automated tests and was checked only by using it. This is fine as this is intended first and foremost as a personal application, and the app's scope is manageable.
