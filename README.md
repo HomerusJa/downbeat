@@ -34,6 +34,7 @@ Everything lives in `app/index.html`: `COUNTDOWN` (seconds of countdown beeps an
 
 - Browsers suspend pages when the phone locks, so keep the screen on during a workout.
 - Web apps can't vibrate on iOS, so cues are visual and audio only.
+- The beeps mix with other audio (your music keeps playing), so on iPhone they follow the silent switch: set the ringer to on to hear them.
 - Developed and used on an iPhone. Android and desktop browsers should work but haven't been tested.
 
 ## License

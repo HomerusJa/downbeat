@@ -19,7 +19,6 @@
     background: #000; color: #fff;
     font: 17px/1.3 -apple-system, system-ui, "Helvetica Neue", sans-serif;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-    transition: background-color .12s;
     -webkit-user-select: none; user-select: none;
   }
   :root[data-theme="signal"] { --d-bg:#ff453a; --d-fg:#000; --h1-bg:#ffd60a; --h1-fg:#000; --u-bg:#30d158; --u-fg:#000; --h2-bg:#0a84ff; --h2-fg:#000; }
@@ -116,7 +115,7 @@ applyTheme();
 // ---- audio ----
 let ctx;
 function initAudio() {
-  try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+  try { if (navigator.audioSession) navigator.audioSession.type = "ambient"; } catch (e) {}
   if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; ctx = new AC(); }
   if (ctx.state !== "running") ctx.resume();
 }
