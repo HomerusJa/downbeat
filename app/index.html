@@ -33,14 +33,20 @@
   main { height: 100%; max-width: 480px; margin: 0 auto; padding: 24px; display: flex; flex-direction: column; justify-content: center; gap: 18px; }
   main[hidden] { display: none; }
 
-  label { display: flex; justify-content: space-between; align-items: center; gap: 16px; color: #999; }
+  label, .field { display: flex; justify-content: space-between; align-items: center; gap: 16px; color: #999; }
   input {
     width: 130px; font: inherit; font-size: 22px; text-align: center; color: #fff;
     background: none; border: 0; border-bottom: 1px solid #444; border-radius: 0; padding: 8px 0; outline: none;
+    -webkit-user-select: text; user-select: text;
   }
+  input::placeholder { color: #666; opacity: 1; }
   input:focus { border-bottom-color: #fff; }
-  input.bad { border-bottom-color: #f55; }
-  .hint { margin: -10px 0 0; font-size: 14px; color: #666; }
+  label[hidden] { display: none; }
+  .field { align-items: baseline; }
+  #tempo { display: flex; gap: 10px; flex: 0 1 254px; min-width: 0; }
+  #tempo label { flex: 1 1 0; min-width: 0; flex-direction: column; gap: 4px; font-size: 14px; }
+  #tempo input { width: 100%; }
+  #tempo.bad input { border-bottom-color: #f55; }
 
   button { font: inherit; font-size: 20px; font-weight: 600; border: 0; border-radius: 12px; padding: 16px; background: #fff; color: #000; }
   button:active { opacity: .7; }
@@ -66,12 +72,18 @@
 <body>
 
 <main id="setup">
-  <label>Tempo <input id="tempo" autocapitalize="off" autocorrect="off" spellcheck="false" value="3:1:2:0"></label>
-  <p class="hint">down : hold : up : hold, in seconds</p>
-  <label>Reps <input id="reps-in" type="number" inputmode="numeric" min="1" value="8"></label>
-  <label>Sets <input id="sets-in" type="number" inputmode="numeric" min="1" value="3"></label>
-  <label>Rest (s) <input id="rest-in" type="number" inputmode="numeric" min="0" value="90"></label>
-  <label>Start in (s) <input id="ready-in" type="number" inputmode="numeric" min="0" value="5"></label>
+  <div class="field">Tempo
+    <div id="tempo" role="group" aria-label="Tempo in seconds">
+      <label><input inputmode="decimal" enterkeyhint="next" autocomplete="off">Down</label>
+      <label><input inputmode="decimal" enterkeyhint="next" autocomplete="off">Hold</label>
+      <label><input inputmode="decimal" enterkeyhint="next" autocomplete="off">Up</label>
+      <label><input inputmode="decimal" enterkeyhint="next" autocomplete="off">Hold</label>
+    </div>
+  </div>
+  <label>Reps <input id="reps-in" type="number" inputmode="numeric" enterkeyhint="next" min="1" value="8"></label>
+  <label>Sets <input id="sets-in" type="number" inputmode="numeric" enterkeyhint="next" min="1" value="3"></label>
+  <label id="rest-row">Rest (s) <input id="rest-in" type="number" inputmode="numeric" enterkeyhint="next" min="0" value="90"></label>
+  <label>Start in (s) <input id="ready-in" type="number" inputmode="numeric" enterkeyhint="next" min="0" value="5"></label>
   <button id="theme"><span id="theme-name"></span><span class="sws"><i style="background:var(--d-bg);color:var(--d-fg)">↓</i><i style="background:var(--h1-bg);color:var(--h1-fg)">·</i><i style="background:var(--u-bg);color:var(--u-fg)">↑</i><i style="background:var(--h2-bg);color:var(--h2-fg)">·</i></span></button>
   <button id="start">Start</button>
 </main>
@@ -95,11 +107,101 @@ const NAMES = ["Down", "Hold", "Up", "Hold"];
 const CLASSES = ["down", "hold1", "up", "hold2"];
 const FREQS = [440, 330, 660, 550];
 
+// ---- tempo boxes ----
+// Digits jump to the next box on their own ("3120"). A separator, Enter or Tab also
+// moves on, and makes two digits typed before it one number ("10:0:1:0").
+const boxes = [...document.querySelectorAll("#tempo input")];
+let tempo = [3, 1, 2, 0].map(String);          // current values; a box shows its old value greyed out until you type
+let typing = { from: 0, raw: "", split: false, orig: tempo };
+let shown = "", jumping = false;
+
+// Finds a tempo anywhere in a text: 3:1:2:0, 3-1-2-0, 3 1 2 0, 3.1.2.0, 3120
+function parseTempo(text) {
+  const n = "(\\d+(?:\\.\\d+)?)", sep = "\\s*[:;,/|\\-\u2013\\s]\\s*";
+  const m = text.match(/(\d+)\.(\d+)\.(\d+)\.(\d+)/) || text.match(new RegExp([n, n, n, n].join(sep))) || text.match(/\b(\d)(\d)(\d)(\d)\b/);
+  return m && m.slice(1, 5).map(x => String(+x));
+}
+function showTempo() { boxes.forEach((b, i) => { if (b !== document.activeElement) b.value = tempo[i]; }); }
+function beginTyping(i, raw = "") { typing = { from: i, raw, split: raw !== "", orig: tempo.slice() }; }
+
+function parts() {
+  const { from, raw, split } = typing, before = 3 - from;
+  if (split) return raw.split(":").map(x => x.slice(0, 2));
+  return raw.length <= before ? [...raw, ""] : [...raw.slice(0, before), raw.slice(before, before + 2)];
+}
+function separate() {
+  const t = typing;
+  if (t.split) { if (parts().length < 4 - t.from) t.raw += ":"; }
+  else if (t.from < 3 && (t.raw === "" || t.raw.length === 2)) t.raw += ":";
+  else t.raw = parts().join(":");
+  t.split = true;
+}
+function renderTyping() {
+  const p = parts(), cur = typing.from + p.length - 1;
+  tempo = typing.orig.slice();
+  p.forEach((x, k) => { if (x !== "") tempo[typing.from + k] = String(+x); });
+  jumping = true; boxes[cur].focus(); jumping = false;
+  boxes[cur].placeholder = typing.orig[cur];
+  boxes[cur].value = shown = p[p.length - 1];
+  showTempo();
+}
+
+boxes.forEach((box, i) => {
+  box.addEventListener("focus", () => {
+    if (!jumping) beginTyping(i);
+    box.placeholder = tempo[i];
+    box.value = shown = "";
+  });
+  box.addEventListener("blur", () => { box.value = tempo[i]; });
+  box.addEventListener("input", e => {
+    const v = box.value;
+    $("tempo").classList.remove("bad");
+    if (v.length < shown.length || /^delete/.test(e.inputType)) {
+      tempo[i] = box.placeholder;
+      beginTyping(i, v);
+    } else {
+      if (!v.startsWith(shown)) beginTyping(i);
+      for (const c of v.startsWith(shown) ? v.slice(shown.length) : v) {
+        if (/\d/.test(c)) typing.raw += c;
+        else if (/[:;,.\/|\-\u2013\s]/.test(c)) separate();
+      }
+    }
+    renderTyping();
+  });
+  box.addEventListener("paste", e => {
+    e.preventDefault();
+    const text = e.clipboardData.getData("text"), t = parseTempo(text);
+    if (t) { tempo = t; box.blur(); showTempo(); $("tempo").classList.remove("bad"); }
+    else if (/^\s*\d{1,2}\s*$/.test(text)) { beginTyping(i, text.trim()); separate(); renderTyping(); }
+  });
+  box.addEventListener("keydown", e => {
+    if (e.key === "Backspace" && box.value === "" && i > 0) { e.preventDefault(); boxes[i - 1].focus(); return; }
+    if (e.key !== "Enter" && (e.key !== "Tab" || e.shiftKey)) return;
+    const justJumped = !typing.split && typing.raw !== "" && box.value === "";
+    if (i === 3 && !justJumped) return;        // leave the last box the normal way
+    e.preventDefault(); e.stopPropagation();
+    separate(); renderTyping();
+  });
+});
+
+// ---- other fields ----
+function updateRest() { if ($("sets-in").value !== "") $("rest-row").hidden = +$("sets-in").value <= 1; }
+$("sets-in").addEventListener("input", updateRest);
+document.querySelectorAll("#setup input[type=number]").forEach(f => f.addEventListener("focus", () => f.select()));
+$("setup").addEventListener("keydown", e => {  // Enter goes to the next field, then to Start
+  if (e.key !== "Enter" || e.target.tagName !== "INPUT") return;
+  e.preventDefault();
+  const fields = [...document.querySelectorAll("#setup input")].filter(f => f.offsetParent);
+  (fields[fields.indexOf(e.target) + 1] || $("start")).focus();
+});
+
 // ---- saved settings ----
 try {
   const s = JSON.parse(localStorage.getItem("tempo-settings"));
-  if (s) { $("tempo").value = s.tempo; $("reps-in").value = s.reps; $("sets-in").value = s.sets; $("rest-in").value = s.rest; if (s.ready != null) $("ready-in").value = s.ready; }
+  if (s) { tempo = parseTempo(s.tempo) || tempo; $("reps-in").value = s.reps; $("sets-in").value = s.sets; $("rest-in").value = s.rest; if (s.ready != null) $("ready-in").value = s.ready; }
 } catch (e) {}
+showTempo();
+updateRest();
 
 // ---- theme ----
 const THEMES = ["signal", "ink", "duo", "mono"];
@@ -140,11 +242,6 @@ document.addEventListener("visibilitychange", () => { if (running && document.vi
 // ---- workout ----
 const COUNTDOWN = 5; // seconds of countdown (beeps + skip target)
 let segs = [], idx = 0, segStart = 0, running = false, lastShown = null, finished = false, paused = false, pausedAt = 0;
-
-function parseTempo(str) {
-  const p = str.trim().split(/[:\s\-,;]+/).map(Number);
-  return p.length === 4 && p.every(n => isFinite(n) && n >= 0) && p.some(n => n > 0) ? p : null;
-}
 
 function build(tempo, reps, sets, rest, ready) {
   const out = [];
@@ -215,17 +312,19 @@ function finish() {
 }
 
 function start() {
-  const tempo = parseTempo($("tempo").value);
+  const beats = tempo.map(Number);
   const reps = Math.max(1, parseInt($("reps-in").value) || 0);
   const sets = Math.max(1, parseInt($("sets-in").value) || 0);
   const rest = Math.max(0, parseInt($("rest-in").value) || 0);
   const ready = Math.max(0, parseInt($("ready-in").value) || 0);
-  $("tempo").classList.toggle("bad", !tempo);
-  if (!tempo) return;
-  try { localStorage.setItem("tempo-settings", JSON.stringify({ tempo: $("tempo").value, reps, sets, rest, ready })); } catch (e) {}
+  const empty = beats.every(n => n === 0);
+  $("tempo").classList.toggle("bad", empty);
+  if (empty) return;
+  if (document.activeElement) document.activeElement.blur();
+  try { localStorage.setItem("tempo-settings", JSON.stringify({ tempo: tempo.join(":"), reps, sets, rest, ready })); } catch (e) {}
   initAudio();
   lockScreen();
-  segs = build(tempo, reps, sets, rest, ready);
+  segs = build(beats, reps, sets, rest, ready);
   idx = 0; finished = false; running = true;
   $("stop").textContent = "Stop";
   $("setup").hidden = true; $("run").hidden = false;
