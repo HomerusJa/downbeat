@@ -71,6 +71,7 @@
   <label>Reps <input id="reps-in" type="number" inputmode="numeric" min="1" value="8"></label>
   <label>Sets <input id="sets-in" type="number" inputmode="numeric" min="1" value="3"></label>
   <label>Rest (s) <input id="rest-in" type="number" inputmode="numeric" min="0" value="90"></label>
+  <label>Start in (s) <input id="ready-in" type="number" inputmode="numeric" min="0" value="5"></label>
   <button id="theme"><span id="theme-name"></span><span class="sws"><i style="background:var(--d-bg);color:var(--d-fg)">↓</i><i style="background:var(--h1-bg);color:var(--h1-fg)">·</i><i style="background:var(--u-bg);color:var(--u-fg)">↑</i><i style="background:var(--h2-bg);color:var(--h2-fg)">·</i></span></button>
   <button id="start">Start</button>
 </main>
@@ -97,7 +98,7 @@ const FREQS = [440, 330, 660, 550];
 // ---- saved settings ----
 try {
   const s = JSON.parse(localStorage.getItem("tempo-settings"));
-  if (s) { $("tempo").value = s.tempo; $("reps-in").value = s.reps; $("sets-in").value = s.sets; $("rest-in").value = s.rest; }
+  if (s) { $("tempo").value = s.tempo; $("reps-in").value = s.reps; $("sets-in").value = s.sets; $("rest-in").value = s.rest; if (s.ready != null) $("ready-in").value = s.ready; }
 } catch (e) {}
 
 // ---- theme ----
@@ -145,8 +146,9 @@ function parseTempo(str) {
   return p.length === 4 && p.every(n => isFinite(n) && n >= 0) && p.some(n => n > 0) ? p : null;
 }
 
-function build(tempo, reps, sets, rest) {
-  const out = [{ label: "Ready", dur: 5, cls: "", tick: true, setTxt: `Set 1 / ${sets}`, repTxt: "" }];
+function build(tempo, reps, sets, rest, ready) {
+  const out = [];
+  if (ready > 0) out.push({ label: "Ready", dur: ready, cls: "", tick: true, setTxt: `Set 1 / ${sets}`, repTxt: "" });
   for (let s = 1; s <= sets; s++) {
     for (let r = 1; r <= reps; r++) {
       let first = true;
@@ -217,12 +219,13 @@ function start() {
   const reps = Math.max(1, parseInt($("reps-in").value) || 0);
   const sets = Math.max(1, parseInt($("sets-in").value) || 0);
   const rest = Math.max(0, parseInt($("rest-in").value) || 0);
+  const ready = Math.max(0, parseInt($("ready-in").value) || 0);
   $("tempo").classList.toggle("bad", !tempo);
   if (!tempo) return;
-  try { localStorage.setItem("tempo-settings", JSON.stringify({ tempo: $("tempo").value, reps, sets, rest })); } catch (e) {}
+  try { localStorage.setItem("tempo-settings", JSON.stringify({ tempo: $("tempo").value, reps, sets, rest, ready })); } catch (e) {}
   initAudio();
   lockScreen();
-  segs = build(tempo, reps, sets, rest);
+  segs = build(tempo, reps, sets, rest, ready);
   idx = 0; finished = false; running = true;
   $("stop").textContent = "Stop";
   $("setup").hidden = true; $("run").hidden = false;

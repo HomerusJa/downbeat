@@ -13,6 +13,7 @@ Four numbers in seconds: `down : hold : up : hold`.
 - Large, color-coded countdown for each phase, with a different beep pitch per phase
 - A double beep at the start of every rep, plus a rep and set counter
 - Automatic rest between sets with a 5-second countdown (a beep every second)
+- Adjustable start delay ("Start in", default 5 s, 0 to start right away) and rest time
 - **Pause** and **Skip** during rests: the first Skip jumps to 5 seconds left, the next one starts the set
 - Four color themes (tap the theme row on the setup screen): Signal, Ink, Duo, Mono
 - Keeps the screen awake while a workout runs
