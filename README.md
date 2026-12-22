@@ -6,14 +6,20 @@ A minimal tempo timer for strength training, built as a tiny web app (PWA). Ente
 
 Four numbers in seconds: `down : hold : up : hold`.
 
-`3:1:2:0` means 3 s lowering, 1 s hold at the bottom, 2 s lifting, no hold at the top. Phases with 0 seconds are skipped. You can separate the numbers with `:`, a space or `-`.
+`3:1:2:0` means 3 s lowering, 1 s hold at the bottom, 2 s lifting, no hold at the top. Phases with 0 seconds are skipped.
+
+Each number has its own box. Ways to fill them in:
+
+- Type `3120`: each digit jumps to the next box.
+- Type `3:1:2:0`: any separator works (`:`, `,`, `.`, `-`, space), and so do Enter and Tab. Use one for phases of 10 seconds or more, e.g. `10:0:1:0`. On a phone's number pad, that's the comma or period key.
+- Paste a tempo into any box to fill all four.
 
 ## Features
 
 - Large, color-coded countdown for each phase, with a different beep pitch per phase
 - A double beep at the start of every rep, plus a rep and set counter
 - Automatic rest between sets with a 5-second countdown (a beep every second)
-- Adjustable start delay ("Start in", default 5 s, 0 to start right away) and rest time
+- Adjustable start delay ("Start in", default 5 s, 0 to start right away) and rest time (hidden when there is only one set)
 - **Pause** and **Skip** during rests: the first Skip jumps to 5 seconds left, the next one starts the set
 - Four color themes (tap the theme row on the setup screen): Signal, Ink, Duo, Mono
 - Keeps the screen awake while a workout runs
