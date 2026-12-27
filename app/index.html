@@ -56,9 +56,18 @@
   .row button { flex: 1; }
   #pause { background: none; color: #fff; box-shadow: inset 0 0 0 1px #555; }
   body.paused #count { opacity: .4; }
+  #mute { position: fixed; z-index: 1; top: calc(env(safe-area-inset-top) + 8px); right: calc(env(safe-area-inset-right) + 8px); width: 48px; height: 48px; padding: 12px; background: none; color: inherit; opacity: .6; }
+  #mute svg { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  #mute[aria-pressed="true"] .on, #mute[aria-pressed="false"] .off { display: none; }
+  #sound { display: flex; justify-content: space-between; width: 100%; background: none; color: #999; font-size: 17px; font-weight: 400; padding: 8px 0; }
+  #sound[hidden] { display: none; }
+  #sound-name { color: #fff; font-size: 15px; white-space: nowrap; }
   #theme { display: flex; align-items: center; justify-content: space-between; width: 100%; background: none; color: #999; font-size: 17px; font-weight: 400; padding: 0; text-transform: capitalize; }
   #theme .sws { display: flex; gap: 6px; }
   #theme i { width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; font-style: normal; font-size: 18px; box-shadow: inset 0 0 0 1px #333; }
+
+  #setup { padding-top: 56px; }
+  @media (max-height: 640px) { #setup { gap: 8px; padding-bottom: 12px; } }
 
   #run { justify-content: space-between; text-align: center; padding-top: 32px; }
   #sets, #reps { font-size: 22px; font-variant-numeric: tabular-nums; }
@@ -70,6 +79,8 @@
 </style>
 </head>
 <body>
+
+<button id="mute" aria-label="Mute" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="on" d="M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/><path class="off" d="m16 9 6 6m0-6-6 6"/></svg></button>
 
 <main id="setup">
   <div class="field">Tempo
@@ -84,6 +95,7 @@
   <label>Sets <input id="sets-in" type="number" inputmode="numeric" enterkeyhint="next" min="1" value="3"></label>
   <label id="rest-row">Rest (s) <input id="rest-in" type="number" inputmode="numeric" enterkeyhint="next" min="0" value="90"></label>
   <label>Start in (s) <input id="ready-in" type="number" inputmode="numeric" enterkeyhint="next" min="0" value="5"></label>
+  <button id="sound" hidden>Sound <span id="sound-name"></span></button>
   <button id="theme"><span id="theme-name"></span><span class="sws"><i style="background:var(--d-bg);color:var(--d-fg)">↓</i><i style="background:var(--h1-bg);color:var(--h1-fg)">·</i><i style="background:var(--u-bg);color:var(--u-fg)">↑</i><i style="background:var(--h2-bg);color:var(--h2-fg)">·</i></span></button>
   <button id="start">Start</button>
 </main>
@@ -216,21 +228,57 @@ $("theme").addEventListener("click", () => { theme = (theme + 1) % THEMES.length
 applyTheme();
 
 // ---- audio ----
-let ctx;
-function initAudio() {
-  try { if (navigator.audioSession) navigator.audioSession.type = "ambient"; } catch (e) {}
-  if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; ctx = new AC(); }
-  if (ctx.state !== "running") ctx.resume();
+// iOS can't do both: "ambient" keeps your music playing but is silenced by silent mode,
+// "playback" is always heard but stops your music. So it's a setting (hidden elsewhere).
+const SOUNDS = { ambient: "Keeps music, off on silent", playback: "Plays on silent, stops music" };
+let sound = "ambient", muted = false;
+let ctx = null, out = null, stale = false;
+try { if (SOUNDS[localStorage.getItem("tempo-sound")]) sound = localStorage.getItem("tempo-sound"); muted = localStorage.getItem("tempo-muted") === "1"; } catch (e) {}
+
+function applySound() {
+  // While muted, stay on "ambient" so a silent app never stops the music
+  try { if (navigator.audioSession) navigator.audioSession.type = muted ? "ambient" : sound; } catch (e) {}
+  if (out) out.gain.value = muted ? 0 : 1;
+  $("mute").setAttribute("aria-pressed", muted);
+  $("sound").hidden = !navigator.audioSession;
+  $("sound-name").textContent = SOUNDS[sound];
+  try { localStorage.setItem("tempo-sound", sound); localStorage.setItem("tempo-muted", muted ? "1" : "0"); } catch (e) {}
 }
+$("mute").addEventListener("click", () => { muted = !muted; applySound(); });
+$("sound").addEventListener("click", () => { sound = sound === "ambient" ? "playback" : "ambient"; applySound(); });
+applySound();
+
+// Call from a tap. Always starts a new context: iOS can leave an old one silent for good.
+function initAudio() {
+  if (ctx) ctx.close().catch(() => {});
+  ctx = new (window.AudioContext || window.webkitAudioContext)();
+  out = ctx.createGain();
+  out.connect(ctx.destination);
+  stale = false;
+  applySound();
+  ctx.resume().catch(() => {});
+}
+// After switching apps, a call or a lock: resume on return, and rebuild on the next tap
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") stale = true;
+  else if (running && ctx) ctx.resume().catch(() => {});
+});
+document.addEventListener("click", () => { if (running && (stale || ctx.state !== "running")) initAudio(); }, true);
+
 function beep(freq, dur = 0.14, vol = 0.35, delay = 0) {
-  if (!ctx) return;
-  const t = ctx.currentTime + delay, o = ctx.createOscillator(), g = ctx.createGain();
-  o.type = "sine"; o.frequency.value = freq;
-  g.gain.setValueAtTime(0, t);
-  g.gain.linearRampToValueAtTime(vol, t + 0.01);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g); g.connect(ctx.destination);
-  o.start(t); o.stop(t + dur + 0.05);
+  if (!ctx || muted) return;
+  const c = ctx, asked = performance.now();
+  const play = () => {
+    if (c !== ctx || performance.now() - asked > 300) return;  // too late to be a useful cue
+    const t = c.currentTime + delay, o = c.createOscillator(), g = c.createGain();
+    o.type = "sine"; o.frequency.value = freq;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(out);
+    o.start(t); o.stop(t + dur + 0.05);
+  };
+  if (c.state === "running") play(); else c.resume().then(play).catch(() => {});
 }
 
 // ---- wake lock ----
