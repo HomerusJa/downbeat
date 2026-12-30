@@ -42,7 +42,7 @@ Everything lives in `app/index.html`: `COUNTDOWN` (seconds of countdown beeps an
 
 - Browsers suspend pages when the phone locks, so keep the screen on during a workout.
 - Web apps can't vibrate on iOS, so cues are visual and audio only.
-- On iPhone, a web app can't keep your music playing *and* beep through the speaker in silent mode. Downbeat keeps the music, so turn silent mode off or use headphones. Web apps can't detect either one, so the setup screen always shows a short reminder.
+- On iPhone, a web app can't keep your music playing *and* beep through the speaker in silent mode. Downbeat keeps the music, so turn silent mode off or use headphones. Web apps can't detect either one, so the app can't warn you.
 - iOS can cut the sound when you switch apps, get a call or lock the phone. Downbeat tries to recover on return; if it stays quiet, tap anywhere on the screen.
 - Developed and used on an iPhone. Android and desktop browsers should work but haven't been tested.
 
