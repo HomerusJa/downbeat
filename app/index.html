@@ -59,9 +59,6 @@
   #mute { position: fixed; z-index: 1; top: calc(env(safe-area-inset-top) + 8px); right: calc(env(safe-area-inset-right) + 8px); width: 48px; height: 48px; padding: 12px; background: none; color: inherit; opacity: .6; }
   #mute svg { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   #mute[aria-pressed="true"] .on, #mute[aria-pressed="false"] .off { display: none; }
-  #sound { display: flex; justify-content: space-between; width: 100%; background: none; color: #999; font-size: 17px; font-weight: 400; padding: 8px 0; }
-  #sound[hidden] { display: none; }
-  #sound-name { color: #fff; font-size: 15px; white-space: nowrap; }
   #theme { display: flex; align-items: center; justify-content: space-between; width: 100%; background: none; color: #999; font-size: 17px; font-weight: 400; padding: 0; text-transform: capitalize; }
   #theme .sws { display: flex; gap: 6px; }
   #theme i { width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; font-style: normal; font-size: 18px; box-shadow: inset 0 0 0 1px #333; }
@@ -95,7 +92,6 @@
   <label>Sets <input id="sets-in" type="number" inputmode="numeric" enterkeyhint="next" min="1" value="3"></label>
   <label id="rest-row">Rest (s) <input id="rest-in" type="number" inputmode="numeric" enterkeyhint="next" min="0" value="90"></label>
   <label>Start in (s) <input id="ready-in" type="number" inputmode="numeric" enterkeyhint="next" min="0" value="5"></label>
-  <button id="sound" hidden>Sound <span id="sound-name"></span></button>
   <button id="theme"><span id="theme-name"></span><span class="sws"><i style="background:var(--d-bg);color:var(--d-fg)">↓</i><i style="background:var(--h1-bg);color:var(--h1-fg)">·</i><i style="background:var(--u-bg);color:var(--u-fg)">↑</i><i style="background:var(--h2-bg);color:var(--h2-fg)">·</i></span></button>
   <button id="start">Start</button>
 </main>
@@ -228,24 +224,19 @@ $("theme").addEventListener("click", () => { theme = (theme + 1) % THEMES.length
 applyTheme();
 
 // ---- audio ----
-// iOS can't do both: "ambient" keeps your music playing but is silenced by silent mode,
-// "playback" is always heard but stops your music. So it's a setting (hidden elsewhere).
-const SOUNDS = { ambient: "Keeps music, off on silent", playback: "Plays on silent, stops music" };
-let sound = "ambient", muted = false;
+// Beeps always mix with your music ("ambient"). On iOS that means silent mode mutes them
+// on the speaker. A web page can't detect silent mode or headphones, so the README explains it.
+let muted = false;
 let ctx = null, out = null, stale = false;
-try { if (SOUNDS[localStorage.getItem("tempo-sound")]) sound = localStorage.getItem("tempo-sound"); muted = localStorage.getItem("tempo-muted") === "1"; } catch (e) {}
+try { muted = localStorage.getItem("tempo-muted") === "1"; } catch (e) {}
 
 function applySound() {
-  // While muted, stay on "ambient" so a silent app never stops the music
-  try { if (navigator.audioSession) navigator.audioSession.type = muted ? "ambient" : sound; } catch (e) {}
+  try { if (navigator.audioSession) navigator.audioSession.type = "ambient"; } catch (e) {}
   if (out) out.gain.value = muted ? 0 : 1;
   $("mute").setAttribute("aria-pressed", muted);
-  $("sound").hidden = !navigator.audioSession;
-  $("sound-name").textContent = SOUNDS[sound];
-  try { localStorage.setItem("tempo-sound", sound); localStorage.setItem("tempo-muted", muted ? "1" : "0"); } catch (e) {}
+  try { localStorage.setItem("tempo-muted", muted ? "1" : "0"); } catch (e) {}
 }
 $("mute").addEventListener("click", () => { muted = !muted; applySound(); });
-$("sound").addEventListener("click", () => { sound = sound === "ambient" ? "playback" : "ambient"; applySound(); });
 applySound();
 
 // Call from a tap. Always starts a new context: iOS can leave an old one silent for good.

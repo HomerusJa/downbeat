@@ -21,7 +21,7 @@ Each number has its own box. Ways to fill them in:
 - Automatic rest between sets with a 5-second countdown (a beep every second)
 - Adjustable start delay ("Start in", default 5 s, 0 to start right away) and rest time (hidden when there is only one set)
 - **Pause** and **Skip** during rests: the first Skip jumps to 5 seconds left, the next one starts the set
-- Mute button on every screen, and on iPhone a choice between beeps that mix with your music and beeps that also play in silent mode
+- Beeps play along with your music, with nothing to set up, and a mute button on every screen
 - Four color themes (tap the theme row on the setup screen): Signal, Ink, Duo, Mono
 - Keeps the screen awake while a workout runs
 - Installable and works offline after the first visit
@@ -42,7 +42,7 @@ Everything lives in `app/index.html`: `COUNTDOWN` (seconds of countdown beeps an
 
 - Browsers suspend pages when the phone locks, so keep the screen on during a workout.
 - Web apps can't vibrate on iOS, so cues are visual and audio only.
-- On iPhone, a web app can't keep your music playing *and* beep in silent mode. The Sound row on the setup screen picks one: "Keeps music, off on silent" (default) or "Plays on silent, stops music".
+- On iPhone, a web app can't keep your music playing *and* beep through the speaker in silent mode. Downbeat keeps the music, so turn silent mode off or use headphones. Web apps can't detect either one, so the app can't warn you.
 - iOS can cut the sound when you switch apps, get a call or lock the phone. Downbeat tries to recover on return; if it stays quiet, tap anywhere on the screen.
 - Developed and used on an iPhone. Android and desktop browsers should work but haven't been tested.
 
