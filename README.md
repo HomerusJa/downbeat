@@ -52,7 +52,7 @@ MIT, see [LICENSE](LICENSE).
 
 ## How this app was made (with AI)
 
-Downbeat was built in a single conversation with **Claude** (Anthropic's AI assistant, Claude Sonnet 5.5) in the Claude mobile app, in December 2026. I described what I wanted and tested every version on my phone. Claude wrote all the code and generated the icon (a short Python/Pillow script).
+The first version of Downbeat was built in a single conversation with **Claude** (Anthropic's AI assistant, Claude Sonnet 5.5) in the Claude mobile app, in December 2026. I described what I wanted and tested every version on my phone. Claude wrote all the code and generated the icon (a short Python/Pillow script). I have kept developing it with Claude since then.
 
 How it went:
 
